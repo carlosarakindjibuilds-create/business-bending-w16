@@ -335,3 +335,42 @@ Los tres formatos terminados son artefactos demostrativos para `/distribution`, 
 6. Confirmar que cada métrica de ejemplo visible lleva la etiqueta de cohorte, y que las métricas de `/about` dicen 0 cuando no existe telemetría real.
 
 **Persona test — Doña Mari:** con una pantalla de 360 px y lenguaje cotidiano, encontrar el cierre del día, distinguir claramente una simulación, saber qué se enviaría y qué no, ubicar cómo salir sin compartir RFC, y completar la tarea sin depender solo del color ni de texto pequeño. La prueba no debe pedir datos reales.
+
+## Week 16 Hardening Update (USER Lens)
+
+Esta actualización agrega decisiones y pruebas de Semana 16 sin reemplazar el historial de las semanas anteriores. Los hallazgos de usuario y cifras comerciales de esta sección son hipótesis sintéticas etiquetadas; no son resultados de campo ni evidencia de recuperación garantizada.
+
+### Usuario exacto y pivote del problema
+
+La entrevista sintética etiquetada **n=1 — Jefe de Crédito y Cobranza, CDMX Poniente** corrige el foco de usuario y segmento: los puestos callejeros fijos como Doña Mari operan de contado; el sangrado de *fiado* a siete días —estimado para validar en **$350–$500 MXN por ruta por semana**, en lugar de la estimación previa de $180— se presenta en **tienditas establecidas y fondas** con crédito de viernes a viernes. Es una hipótesis de entrevista sintética, no una medición de cartera.
+
+El usuario operativo B2B primario es el **preventista (repartidor) junto con el dueño de la tiendita**. El canal propuesto es WhatsApp asíncrono: el tendero puede confirmar hasta el jueves a las 18:00, antes del cierre semanal. No se convierte el silencio en confirmación.
+
+### Precio, economía unitaria y límite de capacidad (Condition 5)
+
+- Precio propuesto: **$500 MXN por ruta activa al mes**; 30 rutas representarían **$15,000 MXN/mes**.
+- La hipótesis de ROI es **4:1 a 5:1** frente a **$2,000–$2,600 MXN/mes** de merma recuperable estimada y visitas de supervisor con costo de referencia de **$150 MXN**. Son supuestos comerciales por validar, no rendimiento prometido ni garantizado.
+- Adquisición/autorización: sticker QR en mostrador puede iniciar la sesión gratuita de WhatsApp de 24 horas; para recibos rutinarios enviados dentro de esa sesión, el costo de plantilla Meta se modela en **$0**. La disponibilidad, consentimiento y condiciones vigentes de WhatsApp/Meta deben comprobarse antes de operar.
+- Capacidad de fundador solo: **máximo 1 ruta piloto por semana (10–12 tienditas)**. Pausar nuevas altas si hay **más de 3 disputas abiertas** o **más de 5 recibos en cuarentena**. El piloto propuesto como siguiente paso en `/about` es manual, estilo “Wizard of Oz”, de **1 ruta + 5 tienditas**.
+
+### Esquema de falla segura de 4 compuertas y guardrail de disputa (Conditions 1, 2 y 3)
+
+1. **Extracción:** aceptar estrictamente tres campos —`Remisión ID`, `Monto`, `Fecha`— y rechazar afirmaciones históricas que no tengan respaldo verificable.
+2. **Legibilidad:** poner en cuarentena lecturas dudosas (por ejemplo, `700` vs. `100`) y notificar solo al repartidor; no enviar una inferencia al tendero.
+3. **Eco/confirmación:** pedir al repartidor una confirmación de una línea antes de enviar la tarjeta al tendero.
+4. **Registro:** registrar la entrada rechazada como `QUARANTINED_INPUT`, sin sustituir el registro ni convertir la incertidumbre en un hecho.
+
+Las tarjetas ignoradas permanecen explícitamente **“Pendiente de confirmación”** y nunca se cierran solas. Al tocar **[Reportar diferencia]**, el estado cambia a **`DISPUTED — PENDING RECEIPT`** y solicita foto del talón físico firmado. No se permiten descuentos automáticos de nómina; el flujo debe respetar la Ley Federal del Trabajo, Arts. 98–110, y recibir revisión legal antes de cualquier operación real.
+
+### Cláusula de daño potencial a escala (Final Shadow Clause)
+
+El daño potencial incluye descuentos salariales injustos, sobreprecios mayoristas, exposición a *cobro de piso* y riesgos regulatorios relacionados con CNBV/SIC o LFPDPPP. Las decisiones de diseño que reducen esos riesgos son: purga automática de audio y datos de efectivo a las **24 horas**; cero huellas biométricas de voz; aislamiento por distribuidora, sin *pooling* cruzado; y métricas públicas únicamente agregadas, por ejemplo **“5 de 6 cuentas liquidadas”**, sin PII. Estas son restricciones de diseño y requisitos por verificar; no afirman que ya haya trabajos automáticos de purga o controles regulatorios desplegados.
+
+### Tabla de pruebas de endurecimiento (Expected vs. Actual)
+
+| Prueba | Resultado esperado | Resultado real / evidencia | Estado |
+|---|---|---|---|
+| Flujo principal en navegador limpio y móvil | Ruta principal funciona desde sesión limpia y viewport móvil; sin datos personales ni falsos estados de éxito. | Verificado parcialmente en viewport 360 px: `/` y `/distribution` cargan, documento de 345 px sin desbordamiento; no se completó captura de audio. | Parcial |
+| Falla segura con datos sintéticos en `/waitlist` | Datos inválidos o falta de configuración/sesión se rechazan con mensaje claro; no se guardan ni se presentan como éxito. | Sin Supabase configurado, la página muestra el aviso de configuración y deshabilita Google; no se llegó a insertar ni se probó validación de campos. | Falla segura verificada; validación pendiente |
+| Restricción realista del usuario móvil | En pantalla móvil y condiciones de uso realistas, los pasos críticos y estados de confirmación/cuarentena son comprensibles y operables. | Viewport emulado de 360 px sin desbordamiento en `/` y `/distribution`; falta prueba con dispositivo/condiciones reales. | Parcial |
+| Filtro de proceso de Semana 15 ante afirmación sin respaldo | Bloquea una afirmación sin etiqueta/fuente verificable; no publica el contenido rechazado. | Dos entradas sintéticas (sin etiqueta y `SIMULACIÓN` con porcentaje sin fuente) mostraron exactamente “Bloqueado por Condición 1: Ninguna afirmación puede rebasar su evidencia verificada”; la afirmación no se mostró en la tarjeta. | Pasó |
