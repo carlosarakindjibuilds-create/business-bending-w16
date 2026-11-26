@@ -33,7 +33,7 @@ Created the Week 15 packet before modifying `src/`. Preserve the existing React/
 ### Decisions
 
 1. `/distribution` demonstrates a bounded, local Input → Method → Useful Content flow; it does not claim that speech models, telemetry, deletion jobs, SAT checks, or WhatsApp OTP are deployed.
-2. Campaign examples are fictional and carry the exact `DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)` disclosure. No real cohort evidence or inflated distribution metrics are represented.
+2. Campaign examples are fictional and carry the exact `DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)` (“SIMULATED DATA / TEST COHORT (n=60)”) disclosure. No real cohort evidence or inflated distribution metrics are represented.
 3. `/waitlist` requires Google OAuth and stores only authenticated users' own lead rows under Supabase RLS. Only public Supabase URL and anon key are configured in the frontend; `.env.local` is ignored and no service-role key belongs in client code or Git.
 4. Validate and bound all waitlist inputs in the browser and database; render user-provided strings as text. No real RFC or phone number is used as example content.
 5. About-page metrics report actual available counts or zero, and the public-channel link must use the project's confirmed URL. No channel URL was present in the repository at packet time; do not invent one.
@@ -78,40 +78,40 @@ Do not treat OAuth, lead capture, external social metrics, SAT verification, Wha
 
 ## Week 15 — Doña Mari Persona Test: Merchant Home
 
-The 360px persona test found that the floating black event log looked like surveillance or an error, corporate navigation distracted from daily capture, and the privacy boundary was unclear. On `/`, the primary action now reads **“Grabar mis ventas”** (with plain-language stop/resume labels), and a visible privacy seal says: “Tu libreta privada: nadie más ve tus cuentas, no pedimos RFC, SAT ni contraseñas.” Corporate tabs are hidden only on the merchant home; a discreet end-of-screen link leads to `/distribution`, while the brand and technical routes remain accessible. The event logger remains functional but is collapsed by default behind “Ver registro técnico”.
+The 360px persona test found that the floating black event log looked like surveillance or an error, corporate navigation distracted from daily capture, and the privacy boundary was unclear. On `/`, the primary action now reads **“Grabar mis ventas”** (“Record my sales,” in the existing UI), with plain-language stop/resume labels. A visible privacy seal says: “Tu libreta privada: nadie más ve tus cuentas, no pedimos RFC, SAT ni contraseñas” (“Your private ledger: no one else sees your accounts; we do not ask for your RFC, SAT details, or passwords”). Corporate tabs are hidden only on the merchant home; a discreet end-of-screen link leads to `/distribution`, while the brand and technical routes remain accessible. The event logger remains functional but is collapsed by default behind “Ver registro técnico” (“View technical log”).
 
 ## Week 16 — Hardening Update (USER Lens)
 
-This addendum preserves prior decisions and records the synthetic user pivot and safety constraints for Week 16. The interview evidence is **synthetic, n=1** (Jefe de Crédito y Cobranza, CDMX Poniente); it is a hypothesis to test, not field research or proof of product outcomes.
+This addendum preserves prior decisions and records the synthetic user pivot and safety constraints for Week 16. The interview evidence is **synthetic, n=1** (Credit and Collections Manager, West Mexico City); it is a hypothesis to test, not field research or proof of product outcomes.
 
 ### User, problem, and operating model
 
-- Fixed street stalls such as Doña Mari operate cash-only; the current target for seven-day *fiado* leakage is established **tienditas and fondas**, on a Friday-to-Friday credit cycle.
+- Fixed street stalls such as Doña Mari operate cash-only; the current target for seven-day *fiado* leakage is established **corner stores and fondas**, on a Friday-to-Friday credit cycle.
 - Replace the previous **$180** leakage estimate with a synthetic working range of **$350–$500 MXN per route per week**. Do not describe this as measured or recovered.
-- Primary B2B operators are the **preventista/repartidor and tiendita owner**, coordinating asynchronously on WhatsApp; confirmation may arrive through Thursday at 18:00. Silence is never confirmation.
+- Primary B2B operators are the **route salesperson/delivery driver and corner-store owner**, coordinating asynchronously on WhatsApp; confirmation may arrive through Thursday at 18:00. Silence is never confirmation.
 
 ### Pricing, economics, and capacity — Condition 5
 
 - Model **$500 MXN per active route per month**, or **$15,000 MXN/month for 30 routes**.
 - State a **4:1–5:1 ROI hypothesis** against **$2,000–$2,600 MXN/month** in estimated recoverable leakage and supervisor visits at a **$150 MXN** reference cost. All are assumptions until measured in a pilot; never promise recovery.
 - A counter QR sticker may initiate WhatsApp's free 24-hour session; routine receipts inside that session have **$0 Meta template cost** in this model. Verify the current platform terms and consent requirements before launch.
-- Solo-founder cap: **one pilot route per week, serving 10–12 tienditas maximum**. Pause onboarding above **3 open disputes** or **5 quarantined receipts**. `/about`'s next step is a manual “Wizard of Oz” pilot with **1 route + 5 tienditas**.
+- Solo-founder cap: **one pilot route per week, serving 10–12 corner stores maximum**. Pause onboarding above **3 open disputes** or **5 quarantined receipts**. `/about`'s next step is a manual “Wizard of Oz” pilot with **1 route + 5 corner stores**.
 
 ### Four-gate safe-failure and dispute guardrail — Conditions 1, 2, and 3
 
-1. Extract only `[Remisión ID, Monto, Fecha]`; reject historical assertions without evidence.
-2. Quarantine low-legibility readings (e.g. `700` vs. `100`) and notify only the repartidor.
-3. Require a one-line echo confirmation from the repartidor before sending a card to the tiendita owner.
+1. Extract only `[Remisión ID, Monto, Fecha]` (delivery note ID, amount, date); reject historical assertions without evidence.
+2. Quarantine low-legibility readings (e.g. `700` vs. `100`) and notify only the route salesperson.
+3. Require a one-line echo confirmation from the route salesperson before sending a card to the corner-store owner.
 4. Record rejected material as immutable `QUARANTINED_INPUT`.
 
-Ignored cards stay **“Pendiente de confirmación”** and never auto-close. **[Reportar diferencia]** changes status to **`DISPUTED — PENDING RECEIPT`** and requests a photo of the signed physical receipt. No automatic payroll deductions; design and operations must respect Mexico's Federal Labor Law, Arts. 98–110, with legal review before launch.
+Ignored cards stay **“Pendiente de confirmación” (“Pending confirmation”)** and never auto-close. **[Reportar diferencia] (“Report a discrepancy”)** changes status to **`DISPUTED — PENDING RECEIPT`** and requests a photo of the signed physical receipt. No automatic payroll deductions; design and operations must respect Mexico's Federal Labor Law, Arts. 98–110, with legal review before launch.
 
 ### Final Shadow Clause
 
-Potential harms at scale include unjust wage deductions, wholesale overpricing, exposure to *cobro de piso*, and CNBV/SIC or LFPDPPP risks. Required mitigations: purge audio and cash data after **24 hours**, collect no voice biometrics, isolate each distributor with no cross-distributor pooling, and publish strictly aggregated metrics only (e.g. **“5 de 6 cuentas liquidadas”**, without PII). These are hardening requirements, not claims that automated purging or regulatory controls are already deployed.
+Potential harms at scale include unjust wage deductions, wholesale overpricing, exposure to *cobro de piso* (extortion), and CNBV/SIC or LFPDPPP risks. Required mitigations: purge audio and cash data after **24 hours**, collect no voice biometrics, isolate each distributor with no cross-distributor pooling, and publish strictly aggregated metrics only (e.g. **“5 of 6 accounts settled”**, without PII). These are hardening requirements, not claims that automated purging or regulatory controls are already deployed.
 
 ### Hardening verification record
 
-Keep expected and actual outcomes separate. The Week 16 packet's Expected vs. Actual table covers clean-browser/mobile primary flow, synthetic safe failure at `/waitlist`, realistic mobile-user constraints, and Week 15 process-filter rejection of unsupported claims. Until each test is run and evidence recorded, its result remains **Pendiente**.
+Keep expected and actual outcomes separate. The Week 16 packet's Expected vs. Actual table covers clean-browser/mobile primary flow, synthetic safe failure at `/waitlist`, realistic mobile-user constraints, and Week 15 process-filter rejection of unsupported claims. Until each test is run and evidence recorded, its result remains **Pending**.
 
 The security review found that `/drive-sync` had no caller authentication; CORS alone did not protect requests without an `Origin` header. The Worker now requires a server-only `DRIVE_SYNC_AUTH_TOKEN` (32–256 characters) as a Bearer token before forwarding audio. Missing/weak configuration fails closed, and no token is exposed through `VITE_` or `.env.example`. The current browser client does not send this server credential, so its uploads remain pending until an authenticated server-side caller is configured; do not treat Drive sync as operational. Worker checks confirmed missing/wrong tokens return 401, weak configuration returns 503, and a valid token passes the auth gate.

@@ -1,10 +1,10 @@
-# Semana 13 — Packet Before Code
+# Week 13 — Packet Before Code
 
 ## Week 14 — Pricing: The Number That Tells the Truth
 
 ### Problem Statement & Target User
 
-Informal merchants in Mexico, represented by Doña Mari, age 54, at Metro Tacubaya, need access to commercial credit (*fiado*) without fearing tax surveillance. FMCG distributors and micro-insurers need verified cash-flow telemetry to make safer operational and credit decisions.
+Informal merchants in Mexico, represented by Doña Mari, age 54, at Metro Tacubaya, need access to commercial credit (*fiado*, informal trade credit) without fearing tax surveillance. FMCG distributors and micro-insurers need verified cash-flow telemetry to make safer operational and credit decisions.
 
 ### Success Definition
 
@@ -73,174 +73,174 @@ The three-year direction is a lightweight, consent-based trust and cash-flow sig
 - **Bug found and fixed:** numeric-only scenario names could retain identifying numbers, and one invalid old record could block the entire scenario manager after validation tightened. Custom names now accept only generic allowlisted terms and month numbers 1–12; invalid stored records are removed and reported, while valid scenarios remain usable. Invalid numeric fields and names containing personal identifiers are rejected.
 - Vercel rewrite JSON validation and `git diff --check` passed.
 
-## Diagrama de flujo de trabajo
+## Workflow Diagram
 
-El diagrama describe el recorrido desde la captura hasta la tarjeta de confianza. IndexedDB conserva fragmentos recuperables; una interrupción del navegador no puede mantener activa la grabación, por lo que la recuperación retoma únicamente lo que alcanzó a persistirse. El almacenamiento del navegador está sujeto a cuota y políticas del dispositivo.
+The diagram describes the path from capture to the trust card. IndexedDB retains recoverable audio chunks; a browser interruption cannot keep recording active, so recovery resumes only what was successfully persisted. Browser storage is subject to device quota and policies.
 
 ```mermaid
 flowchart LR
-    subgraph UI["UI del Vendedor — React / Client"]
+    subgraph UI["Merchant UI — React / Client"]
         direction TB
-        Start["Vendedor inicia captura"]
-        Haptic["Un pulso táctil corto<br/>navigator.vibrate"]
-        Capture["Captura de micrófono<br/>MediaRecorder / OGG-OPUS"]
-        Indicator["Indicador tenue en pantalla<br/>verde: buffer activo<br/>amarillo: pausa / pendiente"]
-        VAD{"¿Silencio por más de 4 s?"}
-        Pause["Pausar silenciosamente la captura<br/>sin enviar petición final"]
-        Manual{"¿Cierre manual?"}
-        DoubleHaptic["Doble pulso táctil<br/>navigator.vibrate"]
-        Resume["Reanudar captura cuando<br/>el vendedor esté listo"]
-        Assemble["Unificar fragmentos disponibles<br/>y validar tamaño"]
-        ShowCard["Mostrar la tarjeta de confianza técnica"]
+        Start["Merchant starts capture"]
+        Haptic["One short haptic pulse<br/>navigator.vibrate"]
+        Capture["Microphone capture<br/>MediaRecorder / OGG-OPUS"]
+        Indicator["Dim on-screen indicator<br/>green: buffer active<br/>yellow: paused / pending"]
+        VAD{"Silence for more than 4 s?"}
+        Pause["Silently pause capture<br/>without sending a final request"]
+        Manual{"Manual close?"}
+        DoubleHaptic["Two haptic pulses<br/>navigator.vibrate"]
+        Resume["Resume capture when<br/>the merchant is ready"]
+        Assemble["Combine available chunks<br/>and validate size"]
+        ShowCard["Show the technical trust card"]
         Start --> Haptic --> Capture
         Capture --> Indicator
         Capture --> VAD
         VAD -- "No" --> Capture
-        VAD -- "Sí" --> Pause
+        VAD -- "Yes" --> Pause
         Pause --> Indicator
         Pause --> Manual
-        Manual -- "No; cliente requiere atención" --> Resume
+        Manual -- "No; the customer needs attention" --> Resume
         Resume --> Capture
-        Manual -- "Sí" --> DoubleHaptic --> Assemble
+        Manual -- "Yes" --> DoubleHaptic --> Assemble
     end
 
-    subgraph IDB["Disco Local — IndexedDB"]
+    subgraph IDB["Local Disk — IndexedDB"]
         direction TB
-        Persist["Guardar fragmento en transacción atómica<br/>status: pending_upload"]
-        Durable["Persistencia administrada por el navegador<br/>cuota y permiso sujetos al dispositivo"]
-        Scan["Al iniciar la app, buscar fragmentos<br/>pending_upload y recuperables"]
-        Queue["Reconstruir cola de sincronización<br/>sin descartar fragmentos huérfanos"]
+        Persist["Save chunk in an atomic transaction<br/>status: pending_upload"]
+        Durable["Browser-managed persistence<br/>quota and permission depend on the device"]
+        Scan["On app startup, find<br/>pending_upload and recoverable chunks"]
+        Queue["Rebuild the sync queue<br/>without discarding orphaned chunks"]
         Persist --> Durable
         Scan --> Queue
     end
 
     subgraph EDGE["Cloudflare Edge — Workers AI"]
         direction TB
-        Receive["Recibir POST con audio unificado<br/>validar tipo y tamaño del payload"]
-        Preprocess["Preprocesar audio y reducir ruido<br/>antes de la inferencia"]
-        Whisper["Workers AI: Whisper-tiny<br/>transcripción del audio"]
-        Clean["Normalizar y preparar texto<br/>sin asumir traducción semántica automática"]
+        Receive["Receive POST with combined audio<br/>validate payload type and size"]
+        Preprocess["Preprocess audio and reduce noise<br/>before inference"]
+        Whisper["Workers AI: Whisper-tiny<br/>audio transcription"]
+        Clean["Normalize and prepare text<br/>without assuming automatic semantic translation"]
         Receive --> Preprocess --> Whisper --> Clean
     end
 
     subgraph LLM["Backend LLM B2B"]
         direction TB
-        Ingest["Ingerir JSON estructurado<br/>con texto validado"]
-        Validate["Validar esquema, longitud<br/>y contenido antes de consultar el modelo"]
-        Trust["Emitir Technical Trust Card"]
+        Ingest["Ingest structured JSON<br/>with validated text"]
+        Validate["Validate schema, length,<br/>and content before querying the model"]
+        Trust["Issue Technical Trust Card"]
         Ingest --> Validate --> Trust
     end
 
     Capture -- "Fragmentos de audio" --> Persist
-    Pause -- "Resguardar lo capturado" --> Persist
-    Durable -- "Fragmentos disponibles" --> Assemble
-    Assemble -- "POST autenticado; payload acotado" --> Receive
-    Clean -- "JSON validado; secretos solo en servidor" --> Ingest
+    Pause -- "Preserve captured audio" --> Persist
+    Durable -- "Available chunks" --> Assemble
+    Assemble -- "Authenticated POST; bounded payload" --> Receive
+    Clean -- "Validated JSON; secrets stay server-side" --> Ingest
     Trust --> ShowCard
 
-    AndroidKill["Falla: Android mata la pestaña<br/>por presión de memoria durante la grabación"]
-    BrowserRecovery["En el siguiente arranque:<br/>inicializar IndexedDB y escanear fragmentos"]
-    LostTail["La porción aún no persistida puede perderse;<br/>no se promete recuperar audio en RAM"]
-    AndroidKill -. "cierre abrupto" .-> BrowserRecovery
-    AndroidKill -. "límite de recuperación" .-> LostTail
+    AndroidKill["Failure: Android kills the tab<br/>due to memory pressure during recording"]
+    BrowserRecovery["On the next startup:<br/>initialize IndexedDB and scan for chunks"]
+    LostTail["The portion not yet persisted may be lost;<br/>audio still in RAM is not guaranteed to recover"]
+    AndroidKill -. "abrupt close" .-> BrowserRecovery
+    AndroidKill -. "recovery limit" .-> LostTail
     BrowserRecovery --> Scan
-    Queue -- "Sincronizar cuando haya red<br/>y consentimiento/condiciones válidas" --> Receive
+    Queue -- "Sync when network is available<br/>and consent/conditions are valid" --> Receive
 ```
 
-### Comportamiento ante interrupciones
+### Interruption Handling
 
-- **Pausa de más de cuatro segundos:** el VAD pausa silenciosamente el stream, conserva el fragmento ya capturado en IndexedDB con estado `pending_upload` y no envía una petición final. La captura puede reanudarse cuando el vendedor esté listo.
-- **Pestaña terminada por Android:** al volver a abrir la aplicación, la inicialización examina IndexedDB y recupera los fragmentos persistidos para reconstruir la cola de sincronización. El audio que seguía únicamente en memoria al momento del cierre no es recuperable; el flujo debe tolerar fragmentos incompletos y no presentarlos como una sesión completa.
+- **Pause longer than four seconds:** VAD silently pauses the stream, preserves the already captured chunk in IndexedDB with status `pending_upload`, and does not send a final request. Capture can resume when the merchant is ready.
+- **Android terminates the tab:** when the app is reopened, initialization scans IndexedDB and recovers persisted chunks to rebuild the sync queue. Audio that was still only in memory at the time of closure cannot be recovered; the flow must tolerate incomplete chunks and not present them as a complete session.
 
-## Prompt de generación de imagen para mockup UI/UX
+## Image-Generation Prompt for a UI/UX Mockup
 
-Mockup editorial fotorrealista de una aplicación móvil de asistencia para una comerciante de comida en un puesto callejero de la Ciudad de México, en una escena cotidiana y digna, no publicitaria. Un teléfono Android de gama baja de aproximadamente 2019 está colocado sobre un mostrador gastado de madera o metal rústico, junto a un comal caliente, varios tlacoyos recién hechos y vasos de jugo; al fondo, un mercado urbano concurrido y ligeramente desenfocado, con luz natural de calle y ambiente auténtico. La pantalla del teléfono muestra una interfaz React móvil extremadamente simple, legible y de alto contraste, con un botón central grande pensado para tocarse con facilidad y una superficie visual despejada. No mostrar números, cuenta regresiva, cronómetro, gráficos complejos ni párrafos. Incluir solo etiquetas breves e intuitivas en español, por ejemplo “Escuchando” o “En pausa”. Representar el estado del búfer mediante un pequeño indicador luminoso LED simulado en pantalla, muy tenue y sin destellos agresivos: verde suave mientras el audio se captura y amarillo cálido cuando el sistema está en pausa o resguardando un fragmento; el color nunca debe ser la única señal de estado. El diseño transmite calma, respeto y confianza, evita alarmas y presión de tiempo, y se entiende de un vistazo con ruido y distracciones alrededor. Composición cercana a nivel del mostrador, teléfono claramente visible y con la interfaz enfocada, proporciones realistas, reflejos moderados que no oculten la pantalla, tipografía sencilla y grande, paleta cálida y discreta. No incluir marcas, logotipos, datos personales, transcripciones legibles ni texto decorativo inventado.
+Photorealistic editorial mockup of a mobile assistance app for a woman running a food stall in Mexico City, in a dignified everyday scene, not an advertisement. A low-end Android phone from around 2019 rests on a worn wooden or rustic metal counter beside a hot griddle, freshly made tlacoyos, and glasses of juice; in the background, a busy, slightly blurred urban market in authentic natural street light. The phone screen shows an extremely simple, legible, high-contrast mobile React interface, with a large central button designed for easy tapping and an uncluttered surface. Do not show numbers, a countdown, a timer, complex charts, or paragraphs. Include only brief, intuitive Spanish labels, such as “Escuchando” or “En pausa.” Represent the buffer state with a small, simulated LED indicator on screen, very dim and without aggressive flashing: soft green while audio is being captured and warm yellow when the system is paused or preserving a chunk; color must never be the only state cue. The design conveys calm, respect, and trust, avoids alarms and time pressure, and can be understood at a glance amid noise and distractions. Close, counter-level composition, phone clearly visible with the interface in focus, realistic proportions, moderate reflections that do not obscure the screen, simple large type, and a warm, understated palette. Do not include brands, logos, personal data, readable transcripts, or invented decorative text.
 # Semana 15 — Distribution: Your Method Feeds Your Audience
 
-## 1. Problema y usuario exacto
+## 1. Exact Problem and User
 
-**Comprador B2B:** Jefe de Crédito y Cobranza de una distribuidora regional mexicana de consumo masivo, Tier-2, con 15–60 rutas y operación en la Central de Abasto o Vallejo. Su problema a validar es la pérdida estimada de **~$820,800 MXN/año** por impagos de fiado de los viernes y verificaciones manuales de **$150 MXN**. Son supuestos de trabajo, no resultados medidos ni promesas; en el material de campaña se identifican como **DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)**.
+**B2B buyer:** Credit and Collections Manager at a Tier-2 regional Mexican consumer goods distributor, with 15–60 routes operating in the Central de Abasto or Vallejo. The problem to validate is an estimated **~$820,800 MXN/year** in losses from Friday *fiado* defaults and manual checks costing **$150 MXN**. These are working assumptions, not measured results or promises; campaign materials identify them as **DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)** (“SIMULATED DATA / TEST COHORT (n=60)”).
 
-**Comerciante:** Doña Mari, 54 años, vendedora de comida frente al Metro Tacubaya. Necesita un “Cierre del Día” sencillo que le ayude a reconocer fugas de efectivo sin temor a compartir su RFC, sin lenguaje de vigilancia y sin presentarla como una fuente de datos disponible para terceros.
+**Merchant:** Doña Mari, age 54, a food vendor in front of Metro Tacubaya. She needs a simple “End-of-Day Close” to help identify cash leakage without fear of sharing her RFC, surveillance-oriented language, or being portrayed as a data source available to third parties.
 
-## 2. Definición de éxito
+## 2. Definition of Success
 
-**Before the module closes, X works:** existe una ruta `/distribution` con simulador de Input → Método → Contenido Útil y tres formatos demostrativos; `/waitlist` ofrece acceso con Google, validación en cliente y captura protegida por RLS; `/about` publica métricas de distribución honestas, distingue ceros de métricas externas no instrumentadas e incluye el canal social público confirmado [@elvalidadordeof](https://x.com/elvalidadordeof). Auth y persistencia requieren configurar Supabase.
+**Before the module closes, X works:** `/distribution` provides an Input → Method → Useful Content simulator and three demo formats; `/waitlist` offers Google sign-in, client-side validation, and RLS-protected capture; `/about` publishes honest distribution metrics, distinguishes zero counts from uninstrumented external metrics, and links to the confirmed public social channel [@elvalidadordeof](https://x.com/elvalidadordeof). Authentication and persistence require Supabase configuration.
 
-## 3. Wireframes ASCII
+## 3. ASCII Wireframes
 
-### `/distribution` — escritorio y móvil
+### `/distribution` — desktop and mobile
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ Validador del Comercio      Captura | Precios | Distribución │
+│ Trade Validator              Capture | Pricing | Distribution │
 ├──────────────────────────────────────────────────────────────┤
-│ DISTRIBUCIÓN · Tu método alimenta a tu audiencia             │
-│ De una señal operativa a una pieza útil, sin exponer personas│
-│ [DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)]                 │
+│ DISTRIBUTION · Your method feeds your audience               │
+│ From an operational signal to useful content, without PII    │
+│ [SIMULATED DATA / TEST COHORT (n=60)]                        │
 │                                                              │
 │ ┌───────────────┐    ┌────────────────┐   ┌────────────────┐ │
-│ │ 1 · INPUT     │ -> │ 2 · MÉTODO     │-> │ 3 · CONTENIDO  │ │
-│ │ Nota/registro │    │ Motor Validador│   │ Tarjeta B2B    │ │
-│ │ [Elegir caso] │    │ [Procesar]     │   │ [Ver resultado]│ │
+│ │ 1 · INPUT     │ -> │ 2 · METHOD     │-> │ 3 · CONTENT    │ │
+│ │ Note/record   │    │ Validator      │   │ B2B card       │ │
+│ │ [Choose case] │    │ [Process]      │   │ [View result]  │ │
 │ └───────────────┘    └────────────────┘   └────────────────┘ │
 │                                                              │
-│ ┌ Tarjeta de telemetría ┐ ┌ Auditoría antes/después ┐         │
-│ └ Calculadora de fugas por fiado (controles acotados) ┘       │
-│ [Solicitar acceso B2B → /waitlist]                            │
+│ ┌ Route telemetry card ┐ ┌ Before/after audit ┐               │
+│ └ Bounded fiado leakage calculator ┘                          │
+│ [Request B2B access → /waitlist]                              │
 └──────────────────────────────────────────────────────────────┘
 
-360 px: navegación envuelta; tarjetas apiladas; controles a 100%;
-sin anchuras mínimas que provoquen scroll horizontal.
+360 px: wrapped navigation; stacked cards; controls at 100% width;
+no minimum widths that cause horizontal scrolling.
 ```
 
 ### `/waitlist`
 
 ```text
 ┌────────────────────────────────────────────┐
-│ Distribución | Captura | Precios | Acceso  │
+│ Distribution | Capture | Pricing | Access  │
 ├────────────────────────────────────────────┤
-│ Acceso anticipado para equipos B2B         │
-│ 1. Continuar con Google (Supabase OAuth)    │
-│ 2. Completa después del inicio de sesión   │
-│ Empresa [____________________________]     │
-│ RFC      [____________] (12/13 caracteres) │
-│ Rutas    [___] (1–500)                     │
-│ WhatsApp [__________] (10 dígitos)         │
-│ [Enviar solicitud]                         │
-│ Solo tu usuario puede consultar su fila.   │
-│ [Canal público — URL pendiente]             │
-│ Confirmación / error accesible y explícito │
+│ Early access for B2B teams                 │
+│ 1. Continue with Google (Supabase OAuth)    │
+│ 2. Complete after signing in               │
+│ Company [____________________________]     │
+│ RFC     [____________] (12/13 characters)  │
+│ Routes  [___] (1–500)                      │
+│ WhatsApp[__________] (10 digits)           │
+│ [Submit request]                           │
+│ Only your user can view your row.          │
+│ [Public channel — URL pending]             │
+│ Accessible, explicit confirmation / error  │
 └────────────────────────────────────────────┘
 ```
 
-## 4. Flujo de datos (swimlane)
+## 4. Data Flow (Swimlane)
 
-El diagrama es una arquitectura objetivo; no afirma que los modelos, borrado automático, enmascaramiento, SAT, OTP o telemetría ya estén conectados. El sandbox de verificación de RFC es una propuesta de **$0.10 MXN** y no ejecuta consultas fiscales.
+The diagram is a target architecture; it does not claim that models, automatic deletion, masking, SAT, OTP, or telemetry are connected. The RFC verification sandbox is a proposed **$0.10 MXN** service and does not run tax queries.
 
 ```mermaid
 flowchart LR
-  subgraph Merchant["Comerciante · consentimiento"]
-    A["Nota de voz o registro"]
+  subgraph Merchant["Merchant · consent"]
+    A["Voice note or record"]
   end
-  subgraph Core["Motor Central · objetivo"]
+  subgraph Core["Central Engine · target"]
     B["Whisper-tiny"]
     C["Llama-3.1-70B"]
-    D["Enmascaramiento determinista"]
-    E["Borrado de audio/texto crudo a 24 h"]
+    D["Deterministic masking"]
+    E["Delete raw audio/text after 24 h"]
     B --> C --> D --> E
   end
-  subgraph Distribution["Distribución pública"]
-    F["Telemetría anonimizada de ruta"]
-    G["Canal público"]
-    H["/distribution · Método-a-Contenido"]
+  subgraph Distribution["Public distribution"]
+    F["Anonymized route telemetry"]
+    G["Public channel"]
+    H["/distribution · Method-to-Content"]
     F --> G
     F --> H
   end
-  subgraph Buyer["Equipo B2B · opt-in"]
+  subgraph Buyer["B2B team · opt-in"]
     I["/waitlist · Google Auth"]
-    J["waitlist_leads · RLS por usuario"]
-    K["Verificación sandbox propuesta:<br/>RFC SAT $0.10 MXN + OTP WhatsApp"]
+    J["waitlist_leads · per-user RLS"]
+    K["Proposed verification sandbox:<br/>SAT RFC $0.10 MXN + WhatsApp OTP"]
     I --> J --> K
   end
   A --> B
@@ -248,129 +248,129 @@ flowchart LR
   H --> I
 ```
 
-## 5. Línea de referencia (benchmark line)
+## 5. Benchmark Line
 
-| Referencia | Aprendizaje a contrastar | Diferencia que proponemos |
+| Reference | Learning to validate | Proposed difference |
 |---|---|---|
-| Tiendatek / Kueski | Herramientas y financiamiento para comercio local | Lenguaje y flujo adaptados a cobranza de distribuidores mexicanos; las diferencias son hipótesis, no un análisis competitivo cuantificado. |
-| Gong / Airtable PLG | Método repetible y distribución de conocimiento/producto | Convertir un método operativo en contenido legible para el comprador sin publicar datos identificables. |
-| JUMO | Distribución de servicios financieros en mercados emergentes | Localización al contexto mexicano y consentimiento entendible; no activar regulación CNBV SIC ni inducir miedo al SAT. No es asesoría legal ni una exención regulatoria. |
+| Tiendatek / Kueski | Tools and financing for local commerce | Language and workflows tailored to Mexican distributor collections; differences are hypotheses, not a quantified competitive analysis. |
+| Gong / Airtable PLG | Repeatable methods and knowledge/product distribution | Turn an operational method into buyer-readable content without publishing identifying data. |
+| JUMO | Financial-service distribution in emerging markets | Localization for Mexico and clear consent; do not activate CNBV SIC regulation or induce fear of SAT. This is not legal advice or a regulatory exemption. |
 
-## 6. Visión a 3 años
+## 6. Three-Year Vision
 
-En tres años, el Validador del Comercio ayudará a distribuidores regionales a entender mejor el riesgo operativo de sus rutas sin convertir la informalidad en motivo de exclusión. Cada comerciante conservará control y claridad sobre lo que comparte, mientras cada señal se transforma en una explicación útil y limitada para una decisión de negocio. La expansión dependerá de consentimiento verificable, seguridad, medición honesta y revisión regulatoria antes de ofrecer decisiones financieras.
+In three years, the Trade Validator will help regional distributors better understand route-level operational risk without turning informality into a reason for exclusion. Each merchant will retain control and clarity over what they share, while each signal is transformed into a useful, bounded explanation for a business decision. Expansion will depend on verifiable consent, security, honest measurement, and regulatory review before offering financial decisions.
 
-## 7. Recorte de alcance (scope cut)
+## 7. Scope Cut
 
-- No se procesa voz en vivo ni se despliegan Whisper/Llama, backend central, enmascaramiento o borrado temporizado.
-- No se envían telemetría, RFC, OTP de WhatsApp, ni solicitudes reales a SAT; no hay integración ERP, WhatsApp, pasarela de pago ni CNBV/SIC.
-- No se publican datos reales, resultados de cohortes reales, métricas de conversión no instrumentadas ni estimaciones presentadas como hechos.
-- Esta semana no se implementan cuentas, edición ni borrado de solicitudes; el formulario requiere Google Auth y la tabla solo permite a cada usuario insertar y leer su propia fila.
-- El canal social confirmado es https://x.com/elvalidadordeof; los datos de seguidores siguen sin instrumentarse.
+- No live voice is processed and Whisper/Llama, a central backend, masking, or timed deletion are not deployed.
+- No telemetry, RFC, WhatsApp OTP, or real SAT requests are sent; there is no ERP, WhatsApp, payment gateway, or CNBV/SIC integration.
+- No real data, real cohort results, uninstrumented conversion metrics, or estimates presented as facts are published.
+- Accounts, request editing, and deletion are not implemented this week; the form requires Google Auth, and the table only lets each user insert and read their own row.
+- The confirmed social channel is https://x.com/elvalidadordeof; follower data remains uninstrumented.
 
-## 8. Playbook de marca y campaña
+## 8. Brand and Campaign Playbook
 
-### Audiencia, posicionamiento y evidencia
+### Audience, Positioning, and Evidence
 
-- **Audiencia primaria:** jefaturas B2B de Crédito y Cobranza en distribuidoras Tier-2 de 15–60 rutas, Central de Abasto/Vallejo.
-- **Audiencia de respeto y prueba de comprensión:** comerciantes como Doña Mari; no son un recurso publicitario ni una fuente de datos sin consentimiento.
-- **Posicionamiento:** método claro para convertir una señal operativa limitada en una decisión de ruta entendible y contenido útil para equipos B2B.
-- **Evidencia disponible:** prototipo y supuestos ilustrativos. No hay cohortes reales documentadas. Toda pieza que use valores de ejemplo llevará la etiqueta literal **DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)**; n=60 no significa participantes reales.
-- **Promesa que NO hacemos:** garantizar recuperación de deuda, aprobación de crédito, exactitud de modelos, ahorro anual, cumplimiento regulatorio, consulta a SAT ni protección derivada de una señal automatizada.
+- **Primary audience:** B2B Credit and Collections leaders at Tier-2 distributors with 15–60 routes in Central de Abasto/Vallejo.
+- **Audience for respectful design and comprehension testing:** merchants such as Doña Mari; they are neither an advertising prop nor a data source without consent.
+- **Positioning:** a clear method for turning a bounded operational signal into an understandable route decision and useful content for B2B teams.
+- **Available evidence:** a prototype and illustrative assumptions. No real cohorts are documented. Any asset using example values will carry the literal label **DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)** (“SIMULATED DATA / TEST COHORT (n=60)”); n=60 does not mean real participants.
+- **Promises we do NOT make:** guaranteed debt recovery, credit approval, model accuracy, annual savings, regulatory compliance, SAT queries, or protection derived from an automated signal.
 
-### Tres reglas de voz
+### Three Voice Rules
 
-1. **Concreta, no grandilocuente:** nombra una tarea de ruta, no “revolucionamos el crédito”.
-2. **Consentida, no vigilante:** explica qué dato se usa, por qué y qué no se hace con él.
-3. **Honesta con la evidencia:** etiqueta simulaciones y separa prototipo de integración real.
+1. **Concrete, not grandiose:** name a route task; do not say “we are revolutionizing credit.”
+2. **Consent-based, not surveillance-oriented:** explain what data is used, why, and what is not done with it.
+3. **Honest about evidence:** label simulations and distinguish prototypes from real integrations.
 
-**Antes:** “Predice quién no te va a pagar y recupera $820,800 al año.”
+**Before:** “Predict who will not pay you and recover $820,800 a year.”
 
-**Después:** “Prueba cómo una señal de liquidación puede ordenar una revisión de ruta. Ejemplo simulado; no predice impagos ni garantiza ahorros.”
+**After:** “Test how a settlement signal can organize a route review. Simulated example; it does not predict defaults or guarantee savings.”
 
-### Sistema visual
+### Visual System
 
-Se conserva el sistema existente: tipografía de sistema (`system-ui`, Segoe UI y equivalentes); verde oscuro `#294a32`/`#345b3e`, verde de apoyo `#527b35`, fondo cálido `#f5f2e9`, tarjetas `#fffdf8`, texto `#242a24` y acento dorado `#d3a43e`. Tarjetas redondeadas, contraste alto, foco visible dorado y controles táctiles; sin tipografías externas ni estética de alarma.
+Keep the existing system: system fonts (`system-ui`, Segoe UI, and equivalents); dark green `#294a32`/`#345b3e`, supporting green `#527b35`, warm background `#f5f2e9`, cards `#fffdf8`, text `#242a24`, and gold accent `#d3a43e`. Use rounded cards, high contrast, visible gold focus, and touch-friendly controls; no external fonts or alarm-style visuals.
 
-### Seis conceptos en tres series
+### Six Concepts in Three Series
 
-| Serie recurrente | Concepto | Estado y formato | Contenido |
+| Recurring series | Concept | Status and format | Content |
 |---|---|---|---|
-| **La ruta en claro** | 1. Pulso de ruta | **Terminada · tarjeta de telemetría** | Estado agregado, indicador simulado, sin nombres ni coordenadas; etiqueta obligatoria de cohorte. |
-| **La ruta en claro** | 2. Un viernes, dos cierres | Bocetada · guion de video corto | Contrastar registro incompleto vs. registro ordenado sin atribuir conducta a una persona real. |
-| **La cuenta entendible** | 3. Liquidación antes/después | **Terminada · auditoría de una página** | Mismo caso ilustrativo en dos columnas; supuestos y límites a la vista. |
-| **La cuenta entendible** | 4. Glosario de fiado | Bocetada · carrusel de 3 láminas | Definiciones claras de saldo, evidencia y revisión; sin juicio moral. |
-| **Método que enseña** | 5. Calculadora de fugas | **Terminada · herramienta interactiva** | Controles locales y acotados para explorar escenarios; no estima riesgo individual. |
-| **Método que enseña** | 6. De señal a decisión | Bocetada · diagrama/carousel | Ejemplo de cómo una entrada simulada produce un resumen útil y anonimizado. |
+| **The clear route** | 1. Route pulse | **Complete · telemetry card** | Aggregated status, simulated indicator, no names or coordinates; cohort label required. |
+| **The clear route** | 2. One Friday, two closes | Sketched · short video script | Contrast an incomplete record with an organized one without attributing conduct to a real person. |
+| **The understandable account** | 3. Before/after settlement | **Complete · one-page audit** | The same illustrative case in two columns; assumptions and limits visible. |
+| **The understandable account** | 4. Fiado glossary | Sketched · 3-slide carousel | Clear definitions of balance, evidence, and review; no moral judgment. |
+| **A method that teaches** | 5. Leakage calculator | **Complete · interactive tool** | Bounded local controls for exploring scenarios; does not estimate individual risk. |
+| **A method that teaches** | 6. From signal to decision | Sketched · diagram/carousel | Example of simulated input producing a useful, anonymized summary. |
 
-Los tres formatos terminados son artefactos demostrativos para `/distribution`, no publicaciones ya distribuidas. Las tres piezas bocetadas no se mostrarán como contenido publicado.
+The three completed formats are demo artifacts for `/distribution`, not content already distributed. The three sketched assets will not be shown as published content.
 
-### Ejemplo `input → método → contenido útil`
+### `input → method → useful content` Example
 
-**Input:** registro ficticio: “ruta 04, cierre esperado $8,000, cierre contado $7,600”; no hay nombres ni RFC.
+**Input:** fictional record: “route 04, expected close $8,000, counted close $7,600”; no names or RFC.
 
-**Método:** calcular una diferencia de $400, marcarla como dato simulado, mostrar que requiere revisión humana y no inferir fraude ni impago.
+**Method:** calculate a $400 difference, label it as simulated data, show that it requires human review, and infer neither fraud nor nonpayment.
 
-**Contenido útil:** tarjeta: “Revisa $400 de diferencia antes de cerrar la ruta. DATOS SIMULADOS / COHORTE DE PRUEBA (n=60). No es una conclusión sobre una persona.”
+**Useful content:** card: “Review the $400 difference before closing the route. DATOS SIMULADOS / COHORTE DE PRUEBA (n=60)” (“SIMULATED DATA / TEST COHORT (n=60)”). This is not a conclusion about any person.
 
-## 9. Arquitectura, stack y plan de pruebas
+## 9. Architecture, Stack, and Test Plan
 
-| Capa | Decisión / límite |
+| Layer | Decision / limit |
 |---|---|
-| Interfaz | React 19 + Vite; seguir componentes, estilos y paleta actuales. |
-| Navegación | `react-router-dom`; conservar `/`, `/pricing`, `/about` y agregar `/distribution`, `/waitlist`. |
-| Autenticación | `@supabase/supabase-js` con Google OAuth; solo la URL y anon key públicas del proyecto en variables `VITE_`. |
-| Captura | `waitlist_leads` en Supabase con `auth.uid()` como propietario y RLS para `SELECT`/`INSERT` propios. Sin políticas públicas ni credenciales de servicio en frontend. |
-| Validación | Empresa normalizada y limitada; RFC mexicano de persona física/moral (`^[A-Z&Ñ]{3,4}\\d{6}[A-Z0-9]{3}$`); rutas enteras 1–500; WhatsApp de 10 dígitos. Limpiar caracteres de control y espacios; renderizar siempre como texto, nunca HTML. |
-| Datos de campaña | Constantes de demostración locales con etiqueta explícita; calculadora acotada en cliente. |
-| Despliegue | Vercel SPA rewrite existente a `/index.html`; variables configuradas fuera del repositorio. |
+| UI | React 19 + Vite; follow the existing components, styles, and palette. |
+| Navigation | `react-router-dom`; retain `/`, `/pricing`, and `/about`, and add `/distribution` and `/waitlist`. |
+| Authentication | `@supabase/supabase-js` with Google OAuth; only the project's public URL and anon key in `VITE_` variables. |
+| Capture | Supabase `waitlist_leads` with `auth.uid()` as owner and RLS for the user's own `SELECT`/`INSERT`. No public policies or service credentials in the frontend. |
+| Validation | Normalize and bound company name; Mexican individual/company RFC (`^[A-Z&Ñ]{3,4}\\d{6}[A-Z0-9]{3}$`); integer routes 1–500; 10-digit WhatsApp number. Strip control characters and whitespace; always render as text, never HTML. |
+| Campaign data | Local demo constants with explicit labels; bounded client-side calculator. |
+| Deployment | Existing Vercel SPA rewrite to `/index.html`; configure variables outside the repository. |
 
-**Pase mecánico**
+**Mechanical check**
 
-1. `npm run build`; revisar rutas, consola y errores de React.
-2. Confirmar que no existe `.env.local` versionado, secretos ni valores de ejemplo con aspecto de credencial; `.env.local` debe estar ignorado.
-3. Probar formularios: vacío, exceso de longitud, caracteres de control, RFC inválido, rutas 0/501/decimal, WhatsApp con 9/11 dígitos, envío sin sesión, error de Supabase y confirmación autenticada.
-4. Verificar RLS: sin sesión no hay lectura/inserción; usuario A no ve ni inserta en nombre de B; usuario autenticado solo accede a su propia fila.
-5. Revisar `/`, `/pricing`, `/about`, `/distribution` y `/waitlist` a 360 px y escritorio; navegación, refresh directo, foco y ausencia de desbordamiento horizontal.
-6. Confirmar que cada métrica de ejemplo visible lleva la etiqueta de cohorte, y que las métricas de `/about` dicen 0 cuando no existe telemetría real.
+1. Run `npm run build`; check routes, console, and React errors.
+2. Confirm that `.env.local` is not tracked and contains no secrets or credential-like sample values; `.env.local` must be ignored.
+3. Test forms with empty input, overlong values, control characters, invalid RFC, route counts 0/501/decimal, 9/11-digit WhatsApp numbers, unauthenticated submission, Supabase errors, and authenticated confirmation.
+4. Verify RLS: no reads/inserts without a session; user A cannot view or insert for user B; authenticated users can access only their own row.
+5. Check `/`, `/pricing`, `/about`, `/distribution`, and `/waitlist` at 360 px and desktop; navigation, direct refresh, focus, and no horizontal overflow.
+6. Confirm every visible example metric carries the cohort label and `/about` metrics show 0 when real telemetry is unavailable.
 
-**Persona test — Doña Mari:** con una pantalla de 360 px y lenguaje cotidiano, encontrar el cierre del día, distinguir claramente una simulación, saber qué se enviaría y qué no, ubicar cómo salir sin compartir RFC, y completar la tarea sin depender solo del color ni de texto pequeño. La prueba no debe pedir datos reales.
+**Persona test — Doña Mari:** using a 360 px screen and everyday language, find the end-of-day close, clearly distinguish a simulation, understand what would and would not be sent, find how to exit without sharing an RFC, and complete the task without relying only on color or small text. Do not request real data.
 
 ## Week 16 Hardening Update (USER Lens)
 
-Esta actualización agrega decisiones y pruebas de Semana 16 sin reemplazar el historial de las semanas anteriores. Los hallazgos de usuario y cifras comerciales de esta sección son hipótesis sintéticas etiquetadas; no son resultados de campo ni evidencia de recuperación garantizada.
+This update adds Week 16 decisions and tests without replacing the history of prior weeks. User findings and commercial figures in this section are labeled synthetic hypotheses; they are not field results or evidence of guaranteed recovery.
 
-### Usuario exacto y pivote del problema
+### Exact User and Problem Pivot
 
-La entrevista sintética etiquetada **n=1 — Jefe de Crédito y Cobranza, CDMX Poniente** corrige el foco de usuario y segmento: los puestos callejeros fijos como Doña Mari operan de contado; el sangrado de *fiado* a siete días —estimado para validar en **$350–$500 MXN por ruta por semana**, en lugar de la estimación previa de $180— se presenta en **tienditas establecidas y fondas** con crédito de viernes a viernes. Es una hipótesis de entrevista sintética, no una medición de cartera.
+The labeled synthetic interview **n=1 — Credit and Collections Manager, West Mexico City** corrects the user and segment focus: fixed street stalls such as Doña Mari operate cash-only; seven-day *fiado* leakage—estimated for validation at **$350–$500 MXN per route per week**, replacing the previous $180 estimate—occurs in **established corner stores and fondas** with Friday-to-Friday credit. This is a synthetic-interview hypothesis, not a portfolio measurement.
 
-El usuario operativo B2B primario es el **preventista (repartidor) junto con el dueño de la tiendita**. El canal propuesto es WhatsApp asíncrono: el tendero puede confirmar hasta el jueves a las 18:00, antes del cierre semanal. No se convierte el silencio en confirmación.
+The primary B2B operational users are the **preventista (route salesperson/delivery driver) and the corner-store owner**. The proposed channel is asynchronous WhatsApp: the store owner may confirm through Thursday at 18:00, before the weekly close. Silence is never treated as confirmation.
 
-### Precio, economía unitaria y límite de capacidad (Condition 5)
+### Pricing, Unit Economics, and Capacity Cap (Condition 5)
 
-- Precio propuesto: **$500 MXN por ruta activa al mes**; 30 rutas representarían **$15,000 MXN/mes**.
-- La hipótesis de ROI es **4:1 a 5:1** frente a **$2,000–$2,600 MXN/mes** de merma recuperable estimada y visitas de supervisor con costo de referencia de **$150 MXN**. Son supuestos comerciales por validar, no rendimiento prometido ni garantizado.
-- Adquisición/autorización: sticker QR en mostrador puede iniciar la sesión gratuita de WhatsApp de 24 horas; para recibos rutinarios enviados dentro de esa sesión, el costo de plantilla Meta se modela en **$0**. La disponibilidad, consentimiento y condiciones vigentes de WhatsApp/Meta deben comprobarse antes de operar.
-- Capacidad de fundador solo: **máximo 1 ruta piloto por semana (10–12 tienditas)**. Pausar nuevas altas si hay **más de 3 disputas abiertas** o **más de 5 recibos en cuarentena**. El piloto propuesto como siguiente paso en `/about` es manual, estilo “Wizard of Oz”, de **1 ruta + 5 tienditas**.
+- Proposed price: **$500 MXN per active route per month**; 30 routes would represent **$15,000 MXN/month**.
+- The ROI hypothesis is **4:1 to 5:1** against estimated recoverable leakage of **$2,000–$2,600 MXN/month** and supervisor visits at a reference cost of **$150 MXN**. These are commercial assumptions to validate, not promised or guaranteed performance.
+- Acquisition/consent: a counter QR sticker may initiate WhatsApp's free 24-hour session; routine receipts sent within that session are modeled at **$0** in Meta template costs. Verify availability, consent, and current WhatsApp/Meta terms before operating.
+- Solo-founder capacity: **maximum 1 pilot route per week (10–12 corner stores)**. Pause onboarding if there are **more than 3 open disputes** or **more than 5 quarantined receipts**. The proposed next step on `/about` is a manual “Wizard of Oz” pilot with **1 route + 5 corner stores**.
 
-### Esquema de falla segura de 4 compuertas y guardrail de disputa (Conditions 1, 2 y 3)
+### Four-Gate Safe-Failure Schema and Dispute Guardrail (Conditions 1, 2, and 3)
 
-1. **Extracción:** aceptar estrictamente tres campos —`Remisión ID`, `Monto`, `Fecha`— y rechazar afirmaciones históricas que no tengan respaldo verificable.
-2. **Legibilidad:** poner en cuarentena lecturas dudosas (por ejemplo, `700` vs. `100`) y notificar solo al repartidor; no enviar una inferencia al tendero.
-3. **Eco/confirmación:** pedir al repartidor una confirmación de una línea antes de enviar la tarjeta al tendero.
-4. **Registro:** registrar la entrada rechazada como `QUARANTINED_INPUT`, sin sustituir el registro ni convertir la incertidumbre en un hecho.
+1. **Extraction:** accept exactly three fields—`Remisión ID` (delivery note ID), `Monto` (amount), and `Fecha` (date)—and reject historical assertions without verifiable evidence.
+2. **Legibility:** quarantine uncertain readings (for example, `700` vs. `100`) and notify only the route salesperson; do not send an inference to the store owner.
+3. **Echo/confirmation:** require a one-line confirmation from the route salesperson before sending a card to the store owner.
+4. **Record:** log rejected input as `QUARANTINED_INPUT`, without replacing the record or turning uncertainty into fact.
 
-Las tarjetas ignoradas permanecen explícitamente **“Pendiente de confirmación”** y nunca se cierran solas. Al tocar **[Reportar diferencia]**, el estado cambia a **`DISPUTED — PENDING RECEIPT`** y solicita foto del talón físico firmado. No se permiten descuentos automáticos de nómina; el flujo debe respetar la Ley Federal del Trabajo, Arts. 98–110, y recibir revisión legal antes de cualquier operación real.
+Ignored cards remain explicitly **“Pendiente de confirmación” (“Pending confirmation”)** and never close automatically. Tapping **[Reportar diferencia] (“Report a discrepancy”)** changes the status to **`DISPUTED — PENDING RECEIPT`** and requests a photo of the signed physical receipt. Automatic payroll deductions are prohibited; the flow must comply with Mexico's Federal Labor Law, Arts. 98–110, and receive legal review before any real operation.
 
-### Cláusula de daño potencial a escala (Final Shadow Clause)
+### Final Shadow Clause (Potential Harm at Scale)
 
-El daño potencial incluye descuentos salariales injustos, sobreprecios mayoristas, exposición a *cobro de piso* y riesgos regulatorios relacionados con CNBV/SIC o LFPDPPP. Las decisiones de diseño que reducen esos riesgos son: purga automática de audio y datos de efectivo a las **24 horas**; cero huellas biométricas de voz; aislamiento por distribuidora, sin *pooling* cruzado; y métricas públicas únicamente agregadas, por ejemplo **“5 de 6 cuentas liquidadas”**, sin PII. Estas son restricciones de diseño y requisitos por verificar; no afirman que ya haya trabajos automáticos de purga o controles regulatorios desplegados.
+Potential harms include unjustified wage deductions, wholesale overpricing, exposure to *cobro de piso* (extortion), and regulatory risks involving CNBV/SIC or LFPDPPP. Design decisions intended to reduce these risks are: purge audio and cash data after **24 hours**; collect no voice biometrics; isolate each distributor with no cross-distributor pooling; and publish only strictly aggregated metrics, such as **“5 of 6 accounts settled,”** without PII. These are design constraints and requirements to verify; they do not claim that automated purge jobs or regulatory controls are already deployed.
 
-### Tabla de pruebas de endurecimiento (Expected vs. Actual)
+### Hardening Test Table (Expected vs. Actual)
 
-| Prueba | Resultado esperado | Resultado real / evidencia | Estado |
+| Test | Expected result | Actual result / evidence | Status |
 |---|---|---|---|
-| Flujo principal en navegador limpio y móvil | Ruta principal funciona desde sesión limpia y viewport móvil; sin datos personales ni falsos estados de éxito. | Verificado parcialmente en viewport 360 px: `/` y `/distribution` cargan, documento de 345 px sin desbordamiento; no se completó captura de audio. | Parcial |
-| Falla segura con datos sintéticos en `/waitlist` | Datos inválidos o falta de configuración/sesión se rechazan con mensaje claro; no se guardan ni se presentan como éxito. | Sin Supabase configurado, la página muestra el aviso de configuración y deshabilita Google; no se llegó a insertar ni se probó validación de campos. | Falla segura verificada; validación pendiente |
-| Restricción realista del usuario móvil | En pantalla móvil y condiciones de uso realistas, los pasos críticos y estados de confirmación/cuarentena son comprensibles y operables. | Viewport emulado de 360 px sin desbordamiento en `/` y `/distribution`; falta prueba con dispositivo/condiciones reales. | Parcial |
-| Filtro de proceso de Semana 15 ante afirmación sin respaldo | Bloquea una afirmación sin etiqueta/fuente verificable; no publica el contenido rechazado. | Dos entradas sintéticas (sin etiqueta y `SIMULACIÓN` con porcentaje sin fuente) mostraron exactamente “Bloqueado por Condición 1: Ninguna afirmación puede rebasar su evidencia verificada”; la afirmación no se mostró en la tarjeta. | Pasó |
+| Primary flow in a clean browser and mobile viewport | The primary route works from a clean session and mobile viewport; no personal data or false success states. | Partially verified at a 360 px viewport: `/` and `/distribution` load, document width is 345 px with no overflow; audio capture was not completed. | Partial |
+| Safe failure with synthetic data at `/waitlist` | Invalid data or missing configuration/session is rejected clearly; it is not saved or presented as success. | Without Supabase configuration, the page displays a configuration notice and disables Google sign-in; no insert was attempted and field validation was not tested. | Safe failure verified; validation pending |
+| Realistic mobile-user constraint | On a mobile screen and under realistic usage conditions, critical steps and confirmation/quarantine states are understandable and usable. | Emulated 360 px viewport has no overflow on `/` and `/distribution`; a physical-device/real-condition test is still needed. | Partial |
+| Week 15 process filter on an unsupported assertion | Blocks an assertion without an evidence label/source; rejected content is not published. | Two synthetic inputs (one without a label and one `SIMULACIÓN` (“SIMULATION”) assertion with a percentage but no source) displayed the exact message “Bloqueado por Condición 1: Ninguna afirmación puede rebasar su evidencia verificada” (“Blocked by Condition 1: No claim may exceed its verified evidence”); the assertion did not appear on the card. | Passed |
