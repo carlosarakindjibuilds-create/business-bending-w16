@@ -938,6 +938,7 @@ h1 {
 }
 
 .pipeline-card select,
+.pipeline-card textarea,
 .leak-calculator input {
   width: 100%;
   min-width: 0;
@@ -950,7 +951,13 @@ h1 {
   font: inherit;
 }
 
+.pipeline-card textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
 .pipeline-card select:focus-visible,
+.pipeline-card textarea:focus-visible,
 .leak-calculator input:focus-visible {
   outline: 3px solid #d3a43e;
   outline-offset: 2px;

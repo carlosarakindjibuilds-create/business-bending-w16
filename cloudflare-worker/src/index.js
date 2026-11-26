@@ -41,10 +41,29 @@ function corsHeaders(request, env) {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "POST, OPTIONS",
-    "access-control-allow-headers": "Content-Type",
+    "access-control-allow-headers": "Content-Type, Authorization",
     "access-control-max-age": "86400",
     vary: "Origin",
   };
+}
+
+function hasValidBearerToken(request, expectedToken) {
+  const authorization = request.headers.get("Authorization") || "";
+  const prefix = "Bearer ";
+  if (!authorization.startsWith(prefix)) {
+    return false;
+  }
+
+  const suppliedToken = authorization.slice(prefix.length);
+  if (suppliedToken.length !== expectedToken.length) {
+    return false;
+  }
+
+  let mismatch = 0;
+  for (let index = 0; index < expectedToken.length; index += 1) {
+    mismatch |= suppliedToken.charCodeAt(index) ^ expectedToken.charCodeAt(index);
+  }
+  return mismatch === 0;
 }
 
 async function readBoundedBody(request) {
@@ -213,6 +232,18 @@ function getDriveFileExtension(mediaType) {
 }
 
 async function handleDriveSync(request, env, headers) {
+  const authToken = env.DRIVE_SYNC_AUTH_TOKEN;
+  if (typeof authToken !== "string" || authToken.length < 32 || authToken.length > 256) {
+    return jsonResponse(
+      { error: "La autorización de sincronización no está configurada." },
+      503,
+      headers
+    );
+  }
+  if (!hasValidBearerToken(request, authToken)) {
+    return jsonResponse({ error: "No autorizado." }, 401, headers);
+  }
+
   if (!env.GOOGLE_DRIVE_SCRIPT_URL || !env.GOOGLE_DRIVE_UPLOAD_TOKEN) {
     return jsonResponse(
       { error: "La integración segura con Google Drive no está configurada." },

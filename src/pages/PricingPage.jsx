@@ -247,9 +247,9 @@ export default function PricingPage() {
             </ul>
           </article>
           <article className="tier-card tier-card--featured">
-            <p className="tier-label">Nivel 2 · PAGO POR PERFIL</p>
+            <p className="tier-label">Nivel 2 · POR RUTA ACTIVA</p>
             <h3>Distribuidor comercial</h3>
-            <p className="tier-price">$30 MXN <span>/ perfil validado</span></p>
+            <p className="tier-price">$500 MXN <span>/ ruta activa / mes</span></p>
             <p>Para distribuidores de productos de consumo y mayoristas que ofrecen <em>fiado</em>.</p>
             <ul>
               <li>Puente de webhook en vivo con el `Client #ID` del ERP.</li>
@@ -261,7 +261,7 @@ export default function PricingPage() {
           <article className="tier-card">
             <p className="tier-label">Nivel 3 · EMPRESARIAL</p>
             <h3>Acuerdo de servicio empresarial (SLA)</h3>
-            <p className="tier-price">$15,000 MXN <span>/ mes + $15 MXN por perfil</span></p>
+            <p className="tier-price">$15,000 MXN <span>/ mes por 30 rutas activas</span></p>
             <p>Para microaseguradoras e instituciones financieras de alto volumen.</p>
             <ul>
               <li>Volumen ilimitado y cola prioritaria.</li>

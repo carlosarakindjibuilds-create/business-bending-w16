@@ -7,20 +7,18 @@ export default function AboutPage() {
   return (
     <main className="content-shell">
       <section className="page-heading">
-        <p className="eyebrow">Validador del Comercio · Memo de valor</p>
-        <h1>El Memo de Valor 10:1</h1>
+        <p className="eyebrow">Validador del Comercio · Defense Deck</p>
+        <h1>Memo de valor · hipótesis 4:1–5:1</h1>
         <p className="intro">
-          Exploramos si un registro consentido del flujo de efectivo puede
-          ayudar a revisar operaciones. No afirmamos que sustituya visitas,
-          prediga impagos ni reduzca pérdidas; cualquier beneficio requiere
-          validación con cada distribuidor.
+          Cinco láminas para validar el problema, el flujo y la economía con
+          una distribuidora; no son resultados medidos ni una promesa de ahorro.
         </p>
       </section>
 
       <section className="distribution-metrics" aria-labelledby="distribution-metrics-heading">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Semana 15 · Estado inicial</p>
+            <p className="eyebrow">Semana 16 · Transparencia del prototipo</p>
             <h2 id="distribution-metrics-heading">Métricas Honestas de Distribución</h2>
           </div>
         </div>
@@ -79,43 +77,54 @@ export default function AboutPage() {
       </p>
       <div className="memo-grid">
         <article className="memo-card">
-          <h2>Lo que hace hoy nuestro usuario</h2>
+          <h2>1 · Need</h2>
           <p>
-            La hipótesis de producto es que algunos comerciantes dan <em>fiado</em>
-            {" "}sin un registro claro o reciben auditorías manuales de ruta.
-            No hemos medido la prevalencia de estas situaciones ni probado
-            respuestas de Buró de Crédito o Belvo para este grupo.
+            La hipótesis sintética n=1 sitúa el sangrado de <em>fiado</em> a
+            siete días en tienditas establecidas y fondas, de viernes a viernes:
+            $350–$500 MXN por ruta por semana, sustituyendo la estimación previa
+            de $180. No es una cifra medida ni recuperada.
           </p>
         </article>
         <article className="memo-card">
-          <h2>Lo que realmente le cuesta hoy</h2>
-          <ul>
-            <li>El costo de una visita manual debe verificarse con cada distribuidor; no está medido por este producto.</li>
-            <li>No contamos con una cifra validada de pérdidas semanales por ruta.</li>
-            <li>El impacto de una entrega sin liquidar depende de cada operación y no está medido.</li>
-          </ul>
+          <h2>2 · Product</h2>
+          <p>
+            Flujo propuesto: sticker QR en mostrador para iniciar la sesión
+            gratuita de WhatsApp de 24 horas; el preventista revisa remisión,
+            monto y fecha y solicita confirmación asíncrona antes de compartir
+            el resumen con el tendero. Puede confirmar hasta el jueves a las
+            18:00. No es una integración activa.
+          </p>
         </article>
         <article className="memo-card">
-          <h2>Nuestro precio</h2>
-          <ul>
-            <li>La captura de voz gratuita para comerciantes es una propuesta de producto, no una integración activa de WhatsApp.</li>
-            <li>El precio de $30 MXN por perfil validado (Nivel 2) es una tarifa propuesta.</li>
-            <li>El precio de $15,000 MXN al mes + $15 MXN por perfil (Nivel 3) es una tarifa propuesta.</li>
-          </ul>
+          <h2>3 · Users</h2>
+          <p>
+            Usuario operativo B2B: preventista (repartidor) + dueño de tiendita.
+            Los puestos callejeros fijos como Doña Mari operan de contado y no
+            son el foco de esta hipótesis de crédito.
+          </p>
+        </article>
+        <article className="memo-card">
+          <h2>4 · Price</h2>
+          <p>
+            $500 MXN por ruta activa al mes ($15,000 MXN por 30 rutas). La
+            hipótesis de ROI es 4:1–5:1 frente a $2,000–$2,600 MXN mensuales de
+            merma recuperable estimada y visitas de supervisor con referencia
+            de $150 MXN. Supuestos por validar; no hay ahorro garantizado.
+          </p>
         </article>
         <article className="memo-card memo-card--highlight">
-          <h2>Hipótesis de valor 10:1 por validar</h2>
+          <h2>5 · Next step</h2>
           <p>
-            La relación 10:1 es una hipótesis de valor, no un ahorro medido ni
-            una promesa. Debe validarse con costos documentados del comprador
-            y sin atribuir resultados a una sola señal.
+            Piloto manual “Wizard of Oz” de 1 ruta + 5 tienditas. Límite de
+            fundador solo: 1 ruta piloto por semana; pausar altas con más de 3
+            disputas abiertas o 5 recibos en cuarentena.
           </p>
         </article>
       </div>
       <p className="disclaimer">
-        Las cifras de cohortes que aparezcan en las herramientas de demostración
-        llevan la etiqueta de cohorte simulada. Los precios del memo son
-        propuestas y cualquier ahorro requiere validación con cada cliente.
+        n=1 es una entrevista sintética. Las cifras de merma, ROI y precio son
+        hipótesis; las cifras de demostración llevan etiqueta de simulación.
+        No hay una sesión o integración de WhatsApp operativa confirmada.
       </p>
     </main>
   );

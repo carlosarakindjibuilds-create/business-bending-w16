@@ -21,6 +21,11 @@ const INPUT_CASES = {
   },
 };
 
+const CONDITION_ONE_BLOCK = "Bloqueado por Condición 1: Ninguna afirmación puede rebasar su evidencia verificada";
+const EVIDENCE_LABEL = /\b(?:medido|piloto|simulaci[oó]n|n\s*=\s*1)\b/i;
+const ABSOLUTE_CLAIM = /\b(?:siempre|nunca|todos?|todas?|ning[uú]n[oa]?|garantiza(?:do)?|cero)\b|\d+(?:[.,]\d+)?\s*%/i;
+const SOURCE_LABEL = /\bfuente\s*:\s*\S/i;
+
 const formatMoney = (value) =>
   new Intl.NumberFormat("es-MX", {
     style: "currency",
@@ -35,6 +40,8 @@ function SimulationNotice() {
 export default function DistributionPage() {
   const [selectedCase, setSelectedCase] = useState("settlement");
   const [processedCase, setProcessedCase] = useState("settlement");
+  const [claim, setClaim] = useState("SIMULACIÓN: Ruta demo, cierre esperado $8,000; $7,600 contados.");
+  const [claimError, setClaimError] = useState("");
   const [weeklyCredit, setWeeklyCredit] = useState("8000");
   const [unpaidPercent, setUnpaidPercent] = useState("5");
 
@@ -77,12 +84,29 @@ export default function DistributionPage() {
             </select>
             <SimulationNotice />
             <p>{INPUT_CASES[selectedCase].input}</p>
+            <label htmlFor="distribution-claim">Afirmación que pasará por el filtro de evidencia</label>
+            <textarea
+              id="distribution-claim"
+              maxLength={500}
+              value={claim}
+              onChange={(event) => {
+                setClaim(event.target.value);
+                setClaimError("");
+              }}
+            />
             <button
               className="primary-action"
               type="button"
-              onClick={() => setProcessedCase(selectedCase)}
+              onClick={() => {
+                if (!EVIDENCE_LABEL.test(claim) || (ABSOLUTE_CLAIM.test(claim) && !SOURCE_LABEL.test(claim))) {
+                  setClaimError(CONDITION_ONE_BLOCK);
+                  return;
+                }
+                setClaimError("");
+                setProcessedCase(selectedCase);
+              }}
             >
-              Aplicar método
+              Validar y aplicar método
             </button>
           </article>
 
@@ -100,7 +124,11 @@ export default function DistributionPage() {
             <p className="pipeline-step">3 · Contenido útil</p>
             <h3>Tarjeta para equipo B2B</h3>
             <SimulationNotice />
-            <p>{currentCase.result}</p>
+            {claimError ? (
+              <p className="disclaimer" role="alert">{claimError}</p>
+            ) : (
+              <p>{currentCase.result}</p>
+            )}
             <p className="disclaimer">
               Requiere criterio humano; no es una predicción ni una decisión
               sobre una persona.

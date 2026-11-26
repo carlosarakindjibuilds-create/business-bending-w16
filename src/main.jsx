@@ -320,7 +320,7 @@ function AppNavigation() {
     const pageTitles = {
       "/": "Captura | Validador del Comercio",
       "/pricing": "Precios y simulador | Validador del Comercio",
-      "/about": "Memo de valor 10:1 | Validador del Comercio",
+      "/about": "Memo de valor 4:1–5:1 | Validador del Comercio",
       "/distribution": "Distribución | Validador del Comercio",
       "/waitlist": "Acceso anticipado | Validador del Comercio",
     };
@@ -339,7 +339,7 @@ function AppNavigation() {
             Precios y Simulador
           </Link>
           <Link aria-current={pathname === "/about" ? "page" : undefined} to="/about">
-            Memo 10:1
+            Memo de valor
           </Link>
           <Link aria-current={pathname === "/distribution" ? "page" : undefined} to="/distribution">
             Distribución
